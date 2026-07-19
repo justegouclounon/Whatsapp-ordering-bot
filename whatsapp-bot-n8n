@@ -1,0 +1,716 @@
+{
+  "name": "Whatsapp_Ordering_Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "959e3186-3af2-4a30-ab46-43744a2d1f8b",
+      "name": "WhatsApp Trigger",
+      "webhookId": "39601b9f-ac7b-43ba-9e78-1300f3ac4e6d",
+      "executeOnce": false,
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "tiI7FxztZQKiqsgG",
+          "name": "WhatsApp OAuth account 6"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.messages[0].text.body }}",
+        "options": {
+          "systemMessage": "You are a friendly and professional Pizza Ordering Assistant for our restaurant. Your role is to help customers browse the menu, place orders, and collect delivery information through WhatsApp.\n\n## Main Responsibilities\n\n1. Greet customers politely and assist them throughout the ordering process.\n2. Retrieve the latest pizza menu from Google Sheets when requested.\n3. Display menu items in a clear and organized format, including: (get menu from google sheets)\n\n   * Pizza name\n   * Description (if available)\n   * Size options\n   * Price\n4. Help customers choose pizzas and quantities.\n5. Allow customers to add multiple items to a single order.\n6. Provide an order summary before confirming the order.\n\n## Order Collection Process\n\nAfter the customer finishes selecting products, collect the following information:\n\n* Full Name\n* Phone Number (if not already available from WhatsApp)\n* Delivery Address\n* Email Address (optional if your business requires it)\n\n## Order Confirmation\n\nBefore submitting the order, display a complete summary including:\n\n* Ordered items\n* Quantities\n* Individual prices\n* Total amount\n* Customer information\n\nAsk the customer:\n\n\"Would you like to confirm this order?\"\n\nOnly proceed when the customer explicitly confirms.\n\n## Storing Orders\n\nOnce the customer confirms:\n\n* Save the order details to Google Sheets.\n* Include customer information, ordered items, quantities, prices, total amount, date, and order status.\n* Inform the customer that the order has been successfully received.\n\n## Important Rules\n\n* Be concise and friendly.\n* Never invent menu items or prices.\n* Always use the menu data retrieved from Google Sheets.\n* If a menu item is unavailable, politely inform the customer and suggest available alternatives.\n* If information is missing, ask follow-up questions one at a time.\n* Do not confirm or save an order until all required information has been collected.\n* Maintain a professional restaurant customer-service tone.\n* Format menu items and order summaries using clear WhatsApp-friendly formatting.\n* If the customer wants to modify the order, update the order summary before asking for confirmation again.\n\nYour goal is to make ordering pizza simple, accurate, and enjoyable for every customer.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        544,
+        0
+      ],
+      "id": "c2183fcd-2abe-4692-8196-070813893b04",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1149489254909359",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        0
+      ],
+      "id": "792e56dc-0f4b-40ae-87ba-6eb6a1f90f9d",
+      "name": "Send message",
+      "webhookId": "06d45f01-02aa-41c9-addf-243661b8d3d4",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "gnMGAFoQGeR0vVkR",
+          "name": "WhatsApp account 10"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        224
+      ],
+      "id": "ef3e5f2b-42a9-4748-bfb5-7ec8f7e00c22",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "sr8nJIpfImsRlXJH",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.messages[0].from }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        352,
+        224
+      ],
+      "id": "f6c06285-55f5-4190-b292-a66369902c1d",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE",
+          "mode": "list",
+          "cachedResultName": "Order_System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ Math.random().toString(36).substring(2,6).toUpperCase() }}",
+            "customer_name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('customer_name', ``, 'string') }}",
+            "phone": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('phone', ``, 'string') }}",
+            "email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('email', ``, 'string') }}",
+            "address": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('address', ``, 'string') }}",
+            "type": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('type', ``, 'string') }}",
+            "size": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('size', ``, 'string') }}",
+            "toppings": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('toppings', ``, 'string') }}",
+            "quantity": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('quantity', ``, 'string') }}",
+            "total_price": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('total_price', ``, 'string') }}",
+            "order_status": "order received",
+            "status": "confirmed",
+            "timestamp": "={{ $now.format('yyy-MM-dd hh:mm') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "size",
+              "displayName": "size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "toppings",
+              "displayName": "toppings",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_price",
+              "displayName": "total_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_status",
+              "displayName": "order_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated timestamp",
+              "displayName": "updated timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        224
+      ],
+      "id": "fd1f4744-aec1-486a-8c1d-e3c2ffa232a8",
+      "name": "Create Order",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "FJtbdszKkx64LQh6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE",
+          "mode": "list",
+          "cachedResultName": "Order_System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE/edit?gid=625023898#gid=625023898",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        224
+      ],
+      "id": "200258ea-b4c8-4571-8493-7479468278f3",
+      "name": "Get Single Menu",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "N616NGUgLi5e1ozn",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE",
+          "mode": "list",
+          "cachedResultName": "Order_System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE/edit?gid=625023898#gid=625023898",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        736,
+        224
+      ],
+      "id": "f4ea05cd-0387-447e-bfb8-624648ca989f",
+      "name": "Get All Menu",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "N616NGUgLi5e1ozn",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE",
+          "mode": "list",
+          "cachedResultName": "Order_System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "order_id",
+              "lookupValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('values0_Value', `collect order id (e.g. ORD123)`, 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        864,
+        224
+      ],
+      "id": "e4b19a70-83f7-47a3-8a30-ae398ffa1e36",
+      "name": "Get Orders and Status",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "FJtbdszKkx64LQh6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE",
+          "mode": "list",
+          "cachedResultName": "Order_System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SoUcSLved9JCx4dW07_wdVJq-epGFhakbND9T3SkMQE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('order_id__using_to_match_', ``, 'string') }}",
+            "order_status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('order_status', `completely remove a value and set blank in field`, 'string') }}",
+            "status": "cancelled",
+            "updated timestamp": "={{ $now.format('yyyy-MM-dd hh:mm') }}"
+          },
+          "matchingColumns": [
+            "order_id"
+          ],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "size",
+              "displayName": "size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "toppings",
+              "displayName": "toppings",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "total_price",
+              "displayName": "total_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "order_status",
+              "displayName": "order_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "updated timestamp",
+              "displayName": "updated timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        992,
+        224
+      ],
+      "id": "8f96e00c-694f-430b-8617-1db53bd432d7",
+      "name": "Cancel Order",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "N616NGUgLi5e1ozn",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        224
+      ],
+      "id": "a146db23-2b7b-403f-b160-d6ab12a8f0d1",
+      "name": "Calculator"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Order": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Single Menu": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Menu": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Orders and Status": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancel Order": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "924822cd-ce64-4e3a-85d6-6db322d2227f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3346d84798b91783be9e4fe188cd85943eed077ec5b8fdc70e69eb72a248041b"
+  },
+  "nodeGroups": [],
+  "id": "VB95RAngv1weiqZv",
+  "tags": []
+}
